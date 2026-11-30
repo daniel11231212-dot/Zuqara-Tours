@@ -1,41 +1,317 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tiquete de demostración | Zuqara Tours</title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-<style>
-body{background:#f2f5f9;color:#1d2c40;font-family:Arial,sans-serif}.ticket{max-width:780px;margin:42px auto;background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 14px 40px #1d35541a}.top{padding:28px 32px;background:#122c4b;color:white}.top h1{font-size:1.65rem;margin:0}.body{padding:30px 32px}.tag{display:inline-block;background:#fff2cc;color:#805b00;padding:7px 12px;border-radius:20px;font-weight:700;font-size:.78rem}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin:24px 0}.field small{display:block;color:#7b8795;text-transform:uppercase;font-size:.68rem;letter-spacing:.06em}.field strong{font-size:1rem}.qr{width:170px;height:170px;object-fit:contain}.warning{padding:14px;background:#fff4db;color:#76530b;border-radius:12px;font-size:.9rem}@media(max-width:600px){.ticket{margin:12px}.top,.body{padding:22px}.grid{grid-template-columns:1fr}.qr{width:145px;height:145px}}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tiquete | Zuqara Tours</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #edf2f7;
+            color: #1d2c40;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        .ticket {
+            max-width: 850px;
+            margin: 25px auto;
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 15px 45px rgba(20, 40, 70, .12);
+        }
+
+        .top {
+            padding: 30px;
+            background: #122c4b;
+            color: white;
+        }
+
+        .brand {
+            font-size: 1.8rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+        }
+
+        .airline {
+            color: #ed1c24;
+        }
+
+        .bus-company {
+            color: #e9a326;
+        }
+
+        .brand-subtitle {
+            font-size: .8rem;
+            opacity: .8;
+            letter-spacing: 2px;
+        }
+
+        .body-ticket {
+            padding: 32px;
+        }
+
+        .tag {
+            display: inline-block;
+            background: #e8f0fa;
+            color: #17436d;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: .75rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 22px;
+            margin: 28px 0;
+        }
+
+        .field small {
+            display: block;
+            color: #8995a3;
+            text-transform: uppercase;
+            font-size: .68rem;
+            letter-spacing: .08em;
+            margin-bottom: 5px;
+        }
+
+        .field strong {
+            font-size: 1rem;
+            overflow-wrap: anywhere;
+        }
+
+        .route {
+            background: #f4f7fb;
+            border-radius: 15px;
+            padding: 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .route-place {
+            font-size: 1.15rem;
+            font-weight: bold;
+        }
+
+        .route-icon {
+            color: #1d6db5;
+            font-size: 1.7rem;
+        }
+
+        .qr {
+            width: 160px;
+            height: 160px;
+            object-fit: contain;
+        }
+
+        .qr-section {
+            border-top: 1px dashed #ccd5df;
+            margin-top: 28px;
+            padding-top: 25px;
+        }
+
+        .warning {
+            padding: 14px;
+            background: #fff4db;
+            color: #76530b;
+            border-radius: 12px;
+            font-size: .85rem;
+            margin-top: 25px;
+        }
+
+        @media(max-width: 600px) {
+            body {
+                padding: 5px;
+            }
+
+            .ticket {
+                margin: 10px;
+            }
+
+            .top, .body-ticket {
+                padding: 22px;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+                gap: 17px;
+            }
+
+            .qr {
+                width: 135px;
+                height: 135px;
+            }
+
+            .route {
+                padding: 15px;
+            }
+        }
+
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+
+            .ticket {
+                box-shadow: none;
+                margin: 0 auto;
+                border: 1px solid #ddd;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
 </head>
+
 <body>
+
 <div class="ticket">
- <div class="top d-flex justify-content-between align-items-center gap-3">
-  <div><div class="small opacity-75 mb-2">ZUQARA TOURS</div><h1>Tiquete de transporte</h1></div>
-  <i class="bi bi-ticket-perforated fs-1"></i>
- </div>
- <div class="body">
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-   <span class="tag">DOCUMENTO DE DEMOSTRACIÓN</span>
-   <strong>Reserva #{{ reserva.id_reserva }}</strong>
-  </div>
-  <h2 class="h4 mt-4">{{ reserva.tour.titulo }}</h2>
-  <div class="grid">
-   <div class="field"><small>Transporte</small><strong>{{ "Avión" if transporte.tipo_transporte == "avion" else "Bus" }}</strong></div>
-   <div class="field"><small>Fecha</small><strong>{{ transporte.fecha_viaje.strftime("%d/%m/%Y") }}</strong></div>
-   <div class="field"><small>Origen</small><strong>{{ transporte.origen }}</strong></div>
-   <div class="field"><small>Destino</small><strong>{{ transporte.destino }}</strong></div>
-   <div class="field"><small>Hora de salida</small><strong>{{ transporte.hora_salida }}</strong></div>
-   <div class="field"><small>Asientos</small><strong>{{ transporte.asientos|map(attribute="asiento")|sort|join(", ") }}</strong></div>
-  </div>
-  <div class="d-flex align-items-center flex-wrap gap-4 my-4">
-   <img class="qr" src="{{ url_for('qr_tiquete', token=transporte.token_verificacion) }}" alt="Código QR de verificación">
-   <div><strong>Verificación en Zuqara Tours</strong><p class="text-secondary small mt-2">Escanea el código para consultar el estado de esta reserva en la plataforma.</p><a href="{{ url_for('verificar_tiquete', token=transporte.token_verificacion) }}" class="btn btn-outline-primary btn-sm">Verificar reserva</a></div>
-  </div>
-  <div class="warning"><i class="bi bi-exclamation-triangle-fill me-1"></i> Este tiquete es únicamente de simulación. No es válido para abordar aviones o buses reales y no representa una compra de transporte.</div>
-  <div class="mt-4 d-flex gap-2 flex-wrap"><button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button><a class="btn btn-outline-secondary" href="{{ url_for('reservas') }}">Volver a mis reservas</a></div>
- </div>
+
+    <div class="top d-flex justify-content-between align-items-center gap-3">
+
+        <div>
+            <div class="brand-subtitle">ZUQARA TOURS</div>
+
+            {% if transporte.tipo_transporte == "avion" %}
+                <div class="brand airline mt-2">AVIANCA</div>
+                <div class="small">Tiquete de transporte aéreo</div>
+            {% else %}
+                <div class="brand bus-company mt-2">BOLIVARIANO</div>
+                <div class="small">Tiquete de transporte terrestre</div>
+            {% endif %}
+        </div>
+
+        {% if transporte.tipo_transporte == "avion" %}
+            <i class="bi bi-airplane-fill fs-1"></i>
+        {% else %}
+            <i class="bi bi-bus-front-fill fs-1"></i>
+        {% endif %}
+
+    </div>
+
+    <div class="body-ticket">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span class="tag">TIQUETE DE TRANSPORTE</span>
+            <strong>Reserva #{{ reserva.id_reserva }}</strong>
+        </div>
+
+        <h2 class="h4 mt-4">{{ reserva.tour.titulo }}</h2>
+
+        <div class="route">
+
+            <div>
+                <small class="text-secondary">ORIGEN</small>
+                <div class="route-place">{{ transporte.origen }}</div>
+            </div>
+
+            <i class="bi bi-arrow-right route-icon"></i>
+
+            <div class="text-end">
+                <small class="text-secondary">DESTINO</small>
+                <div class="route-place">{{ transporte.destino }}</div>
+            </div>
+
+        </div>
+
+        <div class="grid">
+
+            <div class="field">
+                <small>Fecha de viaje</small>
+                <strong>{{ transporte.fecha_viaje.strftime("%d/%m/%Y") }}</strong>
+            </div>
+
+            <div class="field">
+                <small>Hora de salida</small>
+                <strong>{{ transporte.hora_salida }}</strong>
+            </div>
+
+            <div class="field">
+                <small>Tipo de transporte</small>
+                <strong>
+                    {{ "Avión" if transporte.tipo_transporte == "avion" else "Bus" }}
+                </strong>
+            </div>
+
+            <div class="field">
+                <small>Asiento(s)</small>
+                <strong>
+                    {{ transporte.asientos|map(attribute="asiento")|sort|join(", ") }}
+                </strong>
+            </div>
+
+        </div>
+
+        <div class="qr-section">
+
+            <div class="d-flex align-items-center flex-wrap gap-4">
+
+                <img
+                    class="qr"
+                    src="{{ url_for('qr_tiquete', token=transporte.token_verificacion) }}"
+                    alt="Código QR de verificación"
+                >
+
+                <div>
+                    <h5 class="fw-bold">Código de verificación</h5>
+
+                    <p class="text-secondary small">
+                        Escanea este código QR para consultar el estado de la reserva en Zuqara Tours.
+                    </p>
+
+                    <a
+                        href="{{ url_for('verificar_tiquete', token=transporte.token_verificacion) }}"
+                        class="btn btn-outline-primary btn-sm no-print"
+                    >
+                        Verificar tiquete
+                    </a>
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="warning">
+            <i class="bi bi-info-circle-fill me-1"></i>
+            Este documento corresponde a una reserva de transporte gestionada dentro de Zuqara Tours. No constituye un tiquete emitido por Avianca o Bolivariano ni es válido para abordar sus servicios reales.
+        </div>
+
+        <div class="mt-4 d-flex gap-2 flex-wrap no-print">
+
+            <button class="btn btn-primary" onclick="window.print()">
+                <i class="bi bi-printer"></i>
+                Imprimir tiquete
+            </button>
+
+            <a
+                class="btn btn-outline-secondary"
+                href="{{ url_for('reservas') }}"
+            >
+                Volver a mis reservas
+            </a>
+
+        </div>
+
+    </div>
+
 </div>
-</body></html>
+
+</body>
+</html>

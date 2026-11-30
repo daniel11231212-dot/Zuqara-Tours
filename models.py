@@ -738,25 +738,38 @@ class IntentoPagoSimulado(db.Model):
     )
 
 
+
 class TransporteReserva(db.Model):
-    """Asientos de transporte ficticio asociados a una reserva Zuqara."""
+    """Asientos de transporte asociados a una reserva Zuqara."""
+
     __tablename__ = "transportes_reserva"
+
     __table_args__ = (
         UniqueConstraint(
-            "tour_id", "fecha_viaje", "tipo_transporte", "asiento",
+            "tour_id",
+            "fecha_viaje",
+            "tipo_transporte",
+            "asiento",
             name="uq_asiento_transporte_tour_fecha"
         ),
     )
 
     id = db.Column(db.Integer, primary_key=True)
+
     reserva_id = db.Column(
-        db.Integer, db.ForeignKey("reservas.id_reserva"),
-        nullable=False, index=True
+        db.Integer,
+        db.ForeignKey("reservas.id_reserva"),
+        nullable=False,
+        index=True
     )
+
     tour_id = db.Column(
-        db.Integer, db.ForeignKey("tours.id_tour"),
-        nullable=False, index=True
+        db.Integer,
+        db.ForeignKey("tours.id_tour"),
+        nullable=False,
+        index=True
     )
+
     fecha_viaje = db.Column(db.Date, nullable=False)
     tipo_transporte = db.Column(db.String(20), nullable=False)
     origen = db.Column(db.String(120), nullable=False)
@@ -765,10 +778,23 @@ class TransporteReserva(db.Model):
     asiento = db.Column(db.String(8), nullable=False)
     pasajero_indice = db.Column(db.Integer, nullable=False)
 
+    # Código único para verificar el tiquete mediante QR
+    token_verificacion = db.Column(
+        db.String(64),
+        unique=True,
+        nullable=True,
+        index=True
+    )
+
     reserva = db.relationship(
         "Reserva",
-        backref=db.backref("asientos_transporte", lazy=True, cascade="all, delete-orphan")
+        backref=db.backref(
+            "asientos_transporte",
+            lazy=True,
+            cascade="all, delete-orphan"
+        )
     )
+
 
 
 class TourImagen(db.Model):

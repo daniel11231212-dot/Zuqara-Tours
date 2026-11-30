@@ -1,16 +1,91 @@
+
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Verificación | Zuqara Tours</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet"></head>
-<body class="bg-light"><main class="container py-5" style="max-width:620px"><div class="card border-0 shadow-sm rounded-4"><div class="card-body p-4 p-md-5">
-<h1 class="h3 mb-3">Verificación de reserva</h1>
-{% if reserva.estado_reserva == "confirmada" %}
-<div class="alert alert-success">Reserva confirmada en Zuqara Tours.</div>
-{% else %}
-<div class="alert alert-warning">Estado de la reserva: {{ reserva.estado_reserva|capitalize }}.</div>
-{% endif %}
-<p><strong>Número de reserva:</strong> #{{ reserva.id_reserva }}</p>
-<p><strong>Tour:</strong> {{ reserva.tour.titulo }}</p>
-<p><strong>Trayecto:</strong> {{ transporte.origen }} → {{ transporte.destino }}</p>
-<p><strong>Fecha y hora:</strong> {{ transporte.fecha_viaje.strftime("%d/%m/%Y") }} · {{ transporte.hora_salida }}</p>
-<p><strong>Asientos:</strong> {{ transporte.asientos|map(attribute="asiento")|sort|join(", ") }}</p>
-<hr><div class="alert alert-warning mb-0">Documento de simulación. No es válido para abordar ni acredita una compra real de transporte.</div>
-</div></div></main></body></html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Verificación | Zuqara Tours</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+<main class="container py-5" style="max-width: 650px">
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4 p-md-5">
+
+            <div class="text-center mb-4">
+                <i class="bi bi-shield-check text-success" style="font-size: 3rem"></i>
+                <h1 class="h3 mt-2">Verificación de tiquete</h1>
+                <p class="text-secondary">Zuqara Tours</p>
+            </div>
+
+            {% if reserva.estado_reserva|lower == "confirmada" %}
+
+                <div class="alert alert-success">
+                    <i class="bi bi-check-circle-fill"></i>
+                    Tiquete válido. La reserva está confirmada en Zuqara Tours.
+                </div>
+
+            {% else %}
+
+                <div class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    Este tiquete no tiene una reserva confirmada.
+                </div>
+
+            {% endif %}
+
+            <h2 class="h5 mb-3">Información del pasajero</h2>
+
+            <p><strong>Nombre:</strong> {{ pasajero.nombre }}</p>
+
+            <p>
+                <strong>Documento:</strong>
+                {{ pasajero.tipo_documento }} {{ pasajero.documento }}
+            </p>
+
+            <hr>
+
+            <h2 class="h5 mb-3">Información del viaje</h2>
+
+            <p><strong>Reserva:</strong> #{{ reserva.id_reserva }}</p>
+
+            <p><strong>Tour:</strong> {{ reserva.tour.titulo }}</p>
+
+            <p>
+                <strong>Transporte:</strong>
+                {{ "Avión" if transporte.tipo_transporte == "avion" else "Bus" }}
+            </p>
+
+            <p>
+                <strong>Trayecto:</strong>
+                {{ transporte.origen }} → {{ transporte.destino }}
+            </p>
+
+            <p>
+                <strong>Fecha:</strong>
+                {{ transporte.fecha_viaje.strftime("%d/%m/%Y") }}
+            </p>
+
+            <p><strong>Hora:</strong> {{ transporte.hora_salida }}</p>
+
+            <p><strong>Asiento:</strong> {{ transporte.asiento }}</p>
+
+            <hr>
+
+            <div class="alert alert-warning mb-0">
+                Este documento acredita una reserva registrada en Zuqara Tours.
+                No es un tiquete emitido por una empresa de transporte real
+                ni es válido para abordar sus servicios.
+            </div>
+
+        </div>
+    </div>
+
+</main>
+
+</body>
+</html>
