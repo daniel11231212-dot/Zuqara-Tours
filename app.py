@@ -35,7 +35,6 @@ database_url = os.environ.get("DATABASE_URL")
 if not database_url:
     raise RuntimeError("DATABASE_URL no está configurada")
 
-# Configurar explícitamente el controlador psycopg2
 if database_url.startswith("postgres://"):
     database_url = database_url.replace(
         "postgres://",
@@ -55,7 +54,33 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 db.init_app(app)
 
 from routes import *
+from sqlalchemy import text
 
+@app.route("/diagnostico-db")
+def diagnostico_db():
+    try:
+        resultado = db.session.execute(text("""
+            SELECT
+                current_database(),
+                current_schema(),
+                inet_server_addr(),
+                EXISTS (
+                    SELECT 1
+                    FROM information_schema.columns
+                    WHERE table_schema = 'public'
+                    AND table_name = 'transportes_reserva'
+                    AND column_name = 'token_verificacion'
+                )
+        """)).fetchone()
+
+        return {
+            "base_datos": resultado[0],
+            "esquema": resultado[1],
+            "servidor": str(resultado[2]),
+            "existe_token": resultado[3]
+        }
+    except Exception as e:
+        return {"error": str(e)}, 500
 
 CATEGORIAS_POR_DEFECTO = [
     ("Playa", "bi-umbrella"),
