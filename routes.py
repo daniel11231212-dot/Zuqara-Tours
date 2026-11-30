@@ -2329,23 +2329,38 @@ def agregar_imagenes_tour(id):
         )
     )
 
+
 @app.route(
     "/tour_imagen/eliminar/<int:id>"
 )
 def eliminar_imagen_tour(id):
 
+    if "empresa_id" not in session:
+        return redirect(url_for("login_empresa"))
+
     imagen = TourImagen.query.get_or_404(id)
 
-    if (
-        imagen.tour.empresa_id
-        != session.get("empresa_id")
+    empresa = Empresa.query.get_or_404(
+        session["empresa_id"]
+    )
+
+    usuario_operador = Usuario.query.filter_by(
+        correo=empresa.correo
+    ).first()
+
+    if not usuario_operador:
+        flash(
+            "No se encontró el usuario operador de esta empresa."
+        )
+        return redirect(url_for("mis_tours"))
+
+    if str(imagen.tour.id_operador) != str(
+        usuario_operador.id_usuario
     ):
         flash(
             "No tienes permiso para hacer esto."
         )
-        return redirect(
-            url_for("mis_tours")
-        )
+        return redirect(url_for("mis_tours"))
 
     tour_id = imagen.tour_id
 
@@ -2362,6 +2377,7 @@ def eliminar_imagen_tour(id):
             id=tour_id
         )
     )
+
 
 
 @app.route(
