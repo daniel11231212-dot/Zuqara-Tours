@@ -253,7 +253,7 @@
             <div class="field">
                 <small>Asiento(s)</small>
                 <strong>
-                    {{ transporte.asientos|map(attribute="asiento")|sort|join(", ") }}
+                    {{ transporte.asiento or "No asignado" }}
                 </strong>
             </div>
 
