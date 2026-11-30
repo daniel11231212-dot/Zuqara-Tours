@@ -1346,48 +1346,7 @@ def reservas():
         reservas=reservas,
         reserva_comentarios=reserva_comentarios,
         reserva_tiquetes=reserva_tiquetes
-    )
 
-@app.route("/tiquete/<int:transporte_id>")
-def tiquete_reserva(transporte_id):
-
-    if "usuario_id" not in session:
-        flash("Debes iniciar sesión.")
-        return redirect(url_for("login_usuario"))
-
-    transporte = TransporteReserva.query.get_or_404(transporte_id)
-    reserva = Reserva.query.get_or_404(transporte.reserva_id)
-
-    if str(reserva.id_viajero) != str(session["usuario_id"]):
-        abort(403)
-
-    if reserva.estado_reserva.lower() != "confirmada":
-        flash("Esta reserva no está confirmada.")
-        return redirect(url_for("reservas"))
-
-    if not transporte.token_verificacion:
-        transporte.token_verificacion = uuid.uuid4().hex
-        db.session.commit()
-
-    pasajeros = (
-        PasajeroReserva.query
-        .filter_by(reserva_id=reserva.id_reserva)
-        .order_by(PasajeroReserva.id.asc())
-        .all()
-    )
-
-    indice = transporte.pasajero_indice
-
-    if indice is None or indice < 0 or indice >= len(pasajeros):
-        abort(404)
-
-    pasajero = pasajeros[indice]
-
-    return render_template(
-        "tiquete_reserva.html",
-        reserva=reserva,
-        transporte=transporte,
-        pasajero=pasajero
     )
 
 
@@ -1421,36 +1380,6 @@ def qr_tiquete(token):
         download_name="codigo_tiquete.png"
     )
 
-
-@app.route("/verificar-tiquete/<token>")
-def verificar_tiquete(token):
-
-    transporte = TransporteReserva.query.filter_by(
-        token_verificacion=token
-    ).first_or_404()
-
-    reserva = Reserva.query.get_or_404(transporte.reserva_id)
-
-    pasajeros = (
-        PasajeroReserva.query
-        .filter_by(reserva_id=reserva.id_reserva)
-        .order_by(PasajeroReserva.id.asc())
-        .all()
-    )
-
-    indice = transporte.pasajero_indice
-
-    if indice is None or indice < 0 or indice >= len(pasajeros):
-        abort(404)
-
-    pasajero = pasajeros[indice]
-
-    return render_template(
-        "verificar_tiquete.html",
-        reserva=reserva,
-        transporte=transporte,
-        pasajero=pasajero
-    )
 
 
 @app.route("/factura/<int:reserva_id>")
@@ -1617,7 +1546,6 @@ def login_empresa_post():
 
 @app.route("/verificar-tiquete/<token>")
 def verificar_tiquete(token):
-
     transporte = TransporteReserva.query.filter_by(
         token_verificacion=token
     ).first_or_404()
@@ -1644,6 +1572,128 @@ def verificar_tiquete(token):
         transporte=transporte,
         pasajero=pasajero
     )
+
+@app.route("/reservar_tour/<int:tour_id>", methods=["GET", "POST"])
+def reservar_tour(tour_id):
+    """Crea una reserva en estado 'pendiente' (CORRECCIÓN: esta ruta no existía)."""
+
+    if "usuario_id" not in session:
+        flash("Debes iniciar sesión para reservar.")
+        return redirect(url_for("login_usuario"))
+
+    tour = Tour.query.get_or_404(tour_id)
+
+    if tour.estado != "activo":
+        flash("Este tour todavía no está disponible para los viajeros.", "warning")
+        return redirect(url_for("tours"))
+
+    if request.method == "GET":
+        return render_template("reservar_tour.html", tour=tour)
+
+    def volver(mensaje):
+        flash(mensaje, "danger")
+        return redirect(url_for("reservar_tour", tour_id=tour.id_tour))
+
+    try:
+        adultos = int(request.form.get("adultos", 0))
+        ninos = int(request.form.get("ninos", 0))
+        fecha_viaje = datetime.strptime(
+            request.form.get("fecha", ""), "%Y-%m-%d"
+        ).date()
+    except ValueError:
+        return volver("Revisa la fecha y la cantidad de viajeros.")
+
+    total_viajeros = adultos + ninos
+    tipo_transporte = request.form.get("tipo_transporte", "").strip().lower()
+    origen = request.form.get("origen", "").strip()
+    destino = request.form.get("destino", "").strip()
+    hora_salida = request.form.get("hora_salida", "").strip()
+    asientos = request.form.getlist("asientos[]")
+    nombres = request.form.getlist("pasajeros_nombre[]")
+    tipos_doc = request.form.getlist("pasajeros_tipo_documento[]")
+    documentos = request.form.getlist("pasajeros_documento[]")
+    telefonos = request.form.getlist("pasajeros_telefono[]")
+
+    if adultos < 1 or ninos < 0 or total_viajeros > 100:
+        return volver("Debe viajar al menos un adulto.")
+
+    if fecha_viaje < datetime.utcnow().date():
+        return volver("La fecha del viaje no puede ser anterior a hoy.")
+
+    if tipo_transporte not in {"avion", "bus"}:
+        return volver("Selecciona el tipo de transporte.")
+
+    if not origen or not destino or not hora_salida:
+        return volver("Completa el origen, el destino y el horario.")
+
+    if not (
+        len(nombres) == len(tipos_doc) == len(documentos)
+        == len(telefonos) == total_viajeros
+    ) or not all(n.strip() for n in nombres + documentos + telefonos):
+        return volver("Completa los datos de todos los pasajeros.")
+
+    if len(asientos) != total_viajeros or len(set(asientos)) != total_viajeros:
+        return volver("Selecciona un asiento distinto para cada pasajero.")
+
+    if (tour.cupo_disponible or 0) < total_viajeros:
+        return volver("No hay cupos suficientes para esa cantidad de viajeros.")
+
+    ocupados = {
+        fila.asiento for fila in TransporteReserva.query.filter_by(
+            tour_id=tour.id_tour,
+            fecha_viaje=fecha_viaje,
+            tipo_transporte=tipo_transporte
+        ).all()
+    }
+
+    if ocupados.intersection(asientos):
+        return volver("Alguno de los asientos ya fue ocupado. Elige otros.")
+
+    precio = float(tour.precio)
+    total = adultos * precio + ninos * precio * 0.5
+
+    try:
+        reserva = Reserva(
+            id_viajero=session["usuario_id"],
+            id_tour=tour.id_tour,
+            cantidad_personas=total_viajeros,
+            total_pago=total,
+            estado_reserva="pendiente"
+        )
+        db.session.add(reserva)
+        db.session.flush()
+
+        for i in range(total_viajeros):
+            db.session.add(PasajeroReserva(
+                reserva_id=reserva.id_reserva,
+                nombre=nombres[i].strip(),
+                tipo_documento=tipos_doc[i],
+                documento=documentos[i].strip(),
+                telefono=telefonos[i].strip(),
+                tipo="adulto" if i < adultos else "niño"
+            ))
+            db.session.add(TransporteReserva(
+                reserva_id=reserva.id_reserva,
+                tour_id=tour.id_tour,
+                fecha_viaje=fecha_viaje,
+                tipo_transporte=tipo_transporte,
+                origen=origen,
+                destino=destino,
+                hora_salida=hora_salida,
+                asiento=asientos[i],
+                pasajero_indice=i + 1
+            ))
+
+        tour.cupo_disponible = tour.cupo_disponible - total_viajeros
+        db.session.commit()
+
+    except Exception:
+        db.session.rollback()
+        return volver("No fue posible crear la reserva. Inténtalo nuevamente.")
+
+    flash("Reserva creada. Completa el pago para confirmarla.", "success")
+    return redirect(url_for("pagar_reserva", reserva_id=reserva.id_reserva))
+
 
 
 @app.route("/api/transporte/<int:tour_id>/asientos")
@@ -3083,16 +3133,14 @@ def admin_ocultar_comentario(id):
 @app.route("/admin/usuarios")
 @admin_required
 def admin_usuarios():
-
     usuarios = Usuario.query.filter(
-        Usuario.rol != "empresa"
+        Usuario.rol == "viajero"
     ).all()
 
     return render_template(
         "admin_usuarios.html",
         usuarios=usuarios
     )
-
 
 
 @app.route(
@@ -4904,132 +4952,44 @@ def calificaciones_guia():
         estrellas=estrellas
     )
 
-
-@app.route("/tiquete/<int:reserva_id>")
-def tiquete_transporte(reserva_id):
+@app.route("/tiquete/<int:transporte_id>")
+def tiquete_reserva(transporte_id):
 
     if "usuario_id" not in session:
+        flash("Debes iniciar sesión.")
         return redirect(url_for("login_usuario"))
 
-    reserva = Reserva.query.get_or_404(reserva_id)
+    transporte = TransporteReserva.query.get_or_404(transporte_id)
+    reserva = Reserva.query.get_or_404(transporte.reserva_id)
 
     if str(reserva.id_viajero) != str(session["usuario_id"]):
         abort(403)
 
-    if reserva.estado_reserva != "confirmada":
-        flash("El tiquete estará disponible cuando tu reserva esté confirmada.", "warning")
+    if reserva.estado_reserva.lower() != "confirmada":
+        flash("Esta reserva no está confirmada.")
         return redirect(url_for("reservas"))
-
-    transportes = TransporteReserva.query.filter_by(
-        reserva_id=reserva.id_reserva
-    ).order_by(TransporteReserva.pasajero_indice).all()
-
-    if not transportes:
-        flash("Esta reserva no tiene transporte asignado.", "warning")
-        return redirect(url_for("reservas"))
-
-    # Mostrar el primer transporte como referencia general
-    transporte = transportes[0]
-
-    # Pasajeros de la reserva
-    pasajeros = PasajeroReserva.query.filter_by(
-        reserva_id=reserva.id_reserva
-    ).all()
-
-    # Asignar asientos a cada pasajero
-    for item in transportes:
-        item.asientos = [item]
-
-    pago = Pago.query.filter_by(
-        reserva_id=reserva.id_reserva
-    ).first()
-
-    if not pago or pago.estado.lower() != "aprobado":
-        flash("No se encontró un pago aprobado para esta reserva.", "warning")
-        return redirect(url_for("reservas"))
-
-    # Crear token de verificación si todavía no existe
-    if not hasattr(transporte, "token_verificacion"):
-        abort(500)
 
     if not transporte.token_verificacion:
         transporte.token_verificacion = uuid.uuid4().hex
         db.session.commit()
 
-    return render_template(
-        "tiquete.html",
-        reserva=reserva,
-        transporte=transporte,
-        transportes=transportes,
-        pasajeros=pasajeros,
-        empresa_transporte=(
-            "AVIANCA"
-            if transporte.tipo_transporte == "avion"
-            else "BOLIVARIANO"
-        )
-    )
-
-
-# ==========================================
-# GENERAR CÓDIGO QR DEL TIQUETE
-# ==========================================
-
-@app.route("/qr-tiquete/<token>")
-def qr_tiquete(token):
-
-    transporte = TransporteReserva.query.filter_by(
-        token_verificacion=token
-    ).first_or_404()
-
-    reserva = Reserva.query.get_or_404(
-        transporte.reserva_id
-    )
-
-    if reserva.estado_reserva != "confirmada":
+    if transporte.pasajero_indice is None or transporte.pasajero_indice < 1:
         abort(404)
 
-    url_verificacion = url_for(
-        "verificar_tiquete",
-        token=token,
-        _external=True
+    pasajero = (
+        PasajeroReserva.query
+        .filter_by(reserva_id=reserva.id_reserva)
+        .order_by(PasajeroReserva.id.asc())
+        .offset(transporte.pasajero_indice - 1)
+        .first()
     )
 
-    codigo = qrcode.make(url_verificacion)
-
-    imagen = BytesIO()
-    codigo.save(imagen, format="PNG")
-    imagen.seek(0)
-
-    return send_file(
-        imagen,
-        mimetype="image/png"
-    )
-
-
-# ==========================================
-# VERIFICAR TIQUETE
-# ==========================================
-
-@app.route("/verificar-tiquete/<token>")
-def verificar_tiquete(token):
-
-    transporte = TransporteReserva.query.filter_by(
-        token_verificacion=token
-    ).first_or_404()
-
-    reserva = Reserva.query.get_or_404(
-        transporte.reserva_id
-    )
-
-    if reserva.estado_reserva != "confirmada":
-        return render_template(
-            "verificacion_tiquete.html",
-            valido=False
-        )
+    if pasajero is None:
+        abort(404)
 
     return render_template(
-        "verificacion_tiquete.html",
-        valido=True,
+        "tiquete_reserva.html",
         reserva=reserva,
-        transporte=transporte
+        transporte=transporte,
+        pasajero=pasajero
     )
