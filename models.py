@@ -716,6 +716,7 @@ class Pago(db.Model):
     )
 
 
+
 class IntentoPagoSimulado(db.Model):
     """Historial de intentos de pago de demostración; nunca procesa dinero real."""
     __tablename__ = "intentos_pago_simulado"
@@ -734,9 +735,12 @@ class IntentoPagoSimulado(db.Model):
 
     reserva = db.relationship(
         "Reserva",
-        backref=db.backref("intentos_pago_simulado", lazy=True)
+        backref=db.backref(
+            "intentos_pago_simulado",
+            lazy=True,
+            cascade="all, delete-orphan"
+        )
     )
-
 
 
 class TransporteReserva(db.Model):
